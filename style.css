@@ -143,6 +143,55 @@ main { max-width: var(--max); margin: 0 auto; }
 .pc-s { display: flex; gap: 10px; align-items: center; margin: 0; font: 600 13.5px/1.3 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--cyan); }
 .pc-s i { width: 8px; height: 8px; flex: none; background: var(--mint); }
 
+/* portrait load-in: frame flickers on, image decodes from coarse blocks
+   while a scan line passes, a few slices glitch, then the reticle locks on.
+   main.js adds .decoding once (and .glitch / .scan later). Without JS or
+   with reduced motion, none of this runs and the portrait is simply there. */
+.pc-img img { position: relative; }
+.pc-pix { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: 0; pointer-events: none; }
+.pc-sl { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: var(--pc-src) 50% 24% / cover no-repeat; clip-path: inset(var(--t, 40%) 0 var(--b, 50%) 0); }
+.pc-sl:nth-of-type(2) { filter: hue-rotate(160deg) saturate(2.2); mix-blend-mode: screen; }
+.pc-sl:nth-of-type(3) { filter: saturate(2); }
+.pc-scan { position: absolute; left: 0; right: 0; top: 0; height: 24%; z-index: 3; opacity: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(94,246,255,0), rgba(94,246,255,.14) 78%, rgba(94,246,255,.55) 98%, #E9FEFF 100%); }
+.pc-tag { position: absolute; top: 12px; left: 12px; z-index: 3; padding: 4px 7px 3px; font: 500 10px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--bg); background: var(--cyan); opacity: 0; }
+
+/* Hide the photo until the decode starts, so it doesn't flash in first.
+   Safety net: if main.js never runs, the photo shows by itself after 2.5s. */
+html.pc-wait .pc-img img { opacity: 0; animation: pc-show 0s 2.5s forwards; }
+@keyframes pc-show { to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .pc.decoding .pc-f { animation: pc-frame .5s steps(5) both; }
+  .pc.decoding .pc-img img { opacity: 0; }
+  .pc.decoding.sharp .pc-img img { opacity: 1; transition: opacity .25s; }
+  .pc.decoding .pc-pix { opacity: 1; }
+  .pc.decoding.sharp .pc-pix { opacity: 0; transition: opacity .3s .05s; }
+  .pc.decoding .pc-scan, .pc.scan .pc-scan { animation: pc-scan 1s cubic-bezier(.45,0,.3,1) both; }
+  .pc.decoding .pc-scan { animation-delay: .15s; }
+  .pc.decoding .pc-sl, .pc.glitch .pc-sl { animation: pc-slice .34s steps(4) forwards; }
+  .pc.decoding .pc-sl { animation-delay: 1s; }
+  .pc.decoding .pc-sl:nth-of-type(2), .pc.glitch .pc-sl:nth-of-type(2) { animation-name: pc-slice-b; }
+  .pc.decoding .pc-sl:nth-of-type(3), .pc.glitch .pc-sl:nth-of-type(3) { animation-name: pc-slice-c; }
+  .pc.glitch .pc-img img { animation: pc-jit .3s steps(3); }
+  .pc.decoding .pc-ret { animation: pc-lock .55s 1.15s cubic-bezier(.2,.7,.2,1) both; }
+  .pc.scan .pc-ret { animation: pc-lock .45s .55s cubic-bezier(.2,.7,.2,1) both; }
+  .pc.decoding .pc-tag { animation: pc-tag 2.2s 1.35s steps(1) forwards; }
+  .pc.decoding figcaption .pc-ic { animation: flick .3s 1.25s steps(4) both; }
+  .pc.decoding figcaption b { animation: pc-type .5s 1.3s steps(14) both; }
+  .pc.decoding figcaption i { transform-origin: left; animation: pc-grow .5s 1.5s cubic-bezier(.2,.7,.2,1) both; }
+  .pc.decoding .pc-s { animation: flick .4s 1.65s steps(5) both; }
+}
+@keyframes pc-frame { 0% { --bd: transparent; } 20% { --bd: var(--red); } 40% { --bd: rgba(247,80,73,.2); } 60% { --bd: var(--cyan); } 80% { --bd: rgba(247,80,73,.3); } 100% { --bd: var(--red); } }
+@keyframes pc-scan { 0% { opacity: 1; transform: translateY(-100%); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(420%); } }
+@keyframes pc-slice   { 0% { opacity: 1; transform: translateX(-16px); } 25% { transform: translateX(11px); } 50% { transform: translateX(-6px); } 75% { opacity: 1; transform: translateX(3px); } 100% { opacity: 0; transform: none; } }
+@keyframes pc-slice-b { 0% { opacity: .9; transform: translateX(14px); } 25% { transform: translateX(-9px); } 50% { transform: translateX(5px); } 75% { opacity: .8; transform: translateX(-2px); } 100% { opacity: 0; transform: none; } }
+@keyframes pc-slice-c { 0% { opacity: 0; } 25% { opacity: 1; transform: translateX(20px); } 50% { transform: translateX(-12px); } 75% { opacity: 1; transform: translateX(6px); } 100% { opacity: 0; transform: none; } }
+@keyframes pc-jit { 0% { transform: translateX(3px); filter: contrast(1.3) brightness(1.15); } 50% { transform: translateX(-2px); } 100% { transform: none; filter: none; } }
+@keyframes pc-lock { 0% { opacity: 0; transform: scale(2.4); color: var(--cyan); } 55% { opacity: 1; transform: scale(.88); } 75% { transform: scale(1.06); } 100% { opacity: 1; transform: none; color: #F3EEEA; } }
+@keyframes pc-tag { 0% { opacity: 1; } 8% { opacity: 0; } 14% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pc-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes pc-grow { from { transform: scaleX(0); } }
+
 /* measured results */
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: clamp(16px, 3vw, 44px); margin: clamp(40px, 5.5vw, 76px) 0 0; padding-top: 22px; border-top: 1px solid rgba(247,80,73,.28); }
 .stat { min-width: 0; display: flex; flex-direction: column; }
@@ -464,7 +513,6 @@ main { max-width: var(--max); margin: 0 auto; }
   html.boot .name span { animation: in-x .55s cubic-bezier(.2,.7,.2,1) both; }
   html.boot .name span + span { animation-delay: .07s; }
   html.boot .lede, html.boot .ctas, html.boot .kicker, html.boot .motto { animation: in-x .5s .12s cubic-bezier(.2,.7,.2,1) both; }
-  html.boot .pc { animation: flick .42s .2s steps(6) both; }
   html.boot .stat { animation: in-x .45s cubic-bezier(.2,.7,.2,1) both; }
   html.boot .stat:nth-child(1) { animation-delay: .28s; } html.boot .stat:nth-child(2) { animation-delay: .33s; }
   html.boot .stat:nth-child(3) { animation-delay: .38s; } html.boot .stat:nth-child(4) { animation-delay: .43s; }

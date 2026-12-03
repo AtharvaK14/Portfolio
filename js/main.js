@@ -29,6 +29,64 @@
     el.classList.remove('flick'); void el.offsetWidth; el.classList.add('flick');
   }
 
+  // ── Portrait load-in, game style ──
+  // Plays once when the portrait first comes into view: the frame flickers
+  // on, the photo decodes from coarse blocks to sharp under a scan line, a
+  // few slices glitch, then the reticle locks on and the name types out.
+  // Afterwards: a short glitch every 7–14s while visible, and a scan pass on
+  // mouse hover. Skipped entirely for reduced-motion users.
+  const pc = $('.pc'), pcImg = pc && $('.pc-img img', pc);
+  const unwait = () => document.documentElement.classList.remove('pc-wait');
+  if (pc && pcImg && !RM) {
+    const canvas = $('.pc-pix', pc), cx = canvas.getContext('2d');
+    let inView = false, busy = false;
+    const draw = level => {
+      const box = canvas.getBoundingClientRect(); if (!box.width || !pcImg.naturalWidth) return;
+      const w = level, h = Math.max(1, Math.round(level * box.height / box.width));
+      canvas.width = w; canvas.height = h;
+      const s = Math.max(w / pcImg.naturalWidth, h / pcImg.naturalHeight), dw = pcImg.naturalWidth * s, dh = pcImg.naturalHeight * s;
+      cx.imageSmoothingEnabled = true;
+      cx.drawImage(pcImg, (w - dw) / 2, (h - dh) * 0.24, dw, dh);   // same crop as object-position 50% 24%
+    };
+    const bands = () => $$('.pc-sl', pc).forEach(sl => {
+      const t = 8 + Math.random() * 74, h = 3 + Math.random() * 9;
+      sl.style.setProperty('--t', t + '%'); sl.style.setProperty('--b', Math.max(0, 100 - t - h) + '%');
+    });
+    const decode = () => {
+      if (pc.dataset.decoded) return;
+      pc.dataset.decoded = '1'; busy = true;
+      pc.style.setProperty('--pc-src', `url("${pcImg.currentSrc || pcImg.src}")`);
+      bands(); draw(6);
+      pc.classList.add('decoding'); unwait();
+      [[180, 12], [380, 24], [580, 48]].forEach(([ms, l]) => setTimeout(() => draw(l), ms));
+      setTimeout(() => pc.classList.add('sharp'), 820);
+      setTimeout(() => { pc.classList.remove('decoding', 'sharp'); busy = false; }, 3700);
+    };
+    const ready = () => pcImg.complete && pcImg.naturalWidth > 0;
+    new IntersectionObserver(([en]) => {
+      inView = en.isIntersecting;
+      if (inView && ready()) decode();
+      else if (!inView && !pc.dataset.decoded) unwait();   // landed lower on the page: show it normally until reached
+    }, { threshold: 0.35 }).observe(pc);
+    if (!ready()) pcImg.addEventListener('load', () => { if (inView) decode(); else unwait(); }, { once: true });
+    pcImg.addEventListener('error', unwait, { once: true });
+
+    const replay = cls => { pc.classList.remove(cls); void pc.offsetWidth; pc.classList.add(cls); };
+    (function idle() {
+      setTimeout(() => {
+        if (!busy && inView && !document.hidden && pc.dataset.decoded) {
+          bands(); replay('glitch'); setTimeout(() => pc.classList.remove('glitch'), 400);
+        }
+        idle();
+      }, 7000 + Math.random() * 7000);
+    })();
+    let lastScan = 0;
+    $('.pc-f', pc).addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse' || busy || Date.now() - lastScan < 2500) return;
+      lastScan = Date.now(); replay('scan'); setTimeout(() => pc.classList.remove('scan'), 1100);
+    });
+  } else unwait();
+
   // ── Copyright year ──
   const yr = $('#copyYear'); if (yr) yr.textContent = new Date().getFullYear();
 
