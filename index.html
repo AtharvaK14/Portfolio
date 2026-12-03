@@ -35,7 +35,7 @@
   <script>
     document.documentElement.classList.add('js');
     // One short load sequence on first paint; skipped for reduced-motion users.
-    if (matchMedia('(prefers-reduced-motion: no-preference)').matches) document.documentElement.classList.add('boot');
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches) document.documentElement.classList.add('boot', 'pc-wait');
   </script>
 </head>
 
@@ -98,8 +98,9 @@
         </div>
         <figure class="pc">
           <div class="pc-f ch ch-br">
-            <div class="pc-img"><img src="files/AtharvaKadam.jpg" alt="Atharva Kadam" width="600" height="600"><span class="pc-g" aria-hidden="true"></span></div>
+            <div class="pc-img"><img src="files/AtharvaKadam.jpg" alt="Atharva Kadam" width="600" height="600"><canvas class="pc-pix" aria-hidden="true"></canvas><span class="pc-sl" aria-hidden="true"></span><span class="pc-sl" aria-hidden="true"></span><span class="pc-sl" aria-hidden="true"></span><span class="pc-g" aria-hidden="true"></span><span class="pc-scan" aria-hidden="true"></span></div>
             <span class="pc-ret" aria-hidden="true"></span>
+            <span class="pc-tag" aria-hidden="true">ID verified</span>
           </div>
           <figcaption><span class="pc-ic" aria-hidden="true"><svg class="ic"><use href="#ic-user"/></svg></span><b>Atharva Kadam</b><i aria-hidden="true"></i></figcaption>
           <p class="pc-s"><i aria-hidden="true"></i>Open to SDET, QA automation and SWE roles</p>
